@@ -19,7 +19,7 @@ Run it on an idle machine and retain the JSON reports with the exact commit, God
 - Warm geometry access (cached lookup plus public deep copy).
 - Warm SVG generation (bounds traversal, coordinate conversion, path construction and final string assembly).
 
-Each operation has a warm-up and seven measured samples. The report includes per-operation microseconds, min, median, mean, maximum/p95 proxy, and operations per second. Cold profile tests are intentionally one-shot because repeating against the same instance would measure cache hits, not cold loading.
+Each warm operation has a warm-up and 21 measured samples. The report includes per-operation microseconds, min, median, mean, p95, maximum, and operations per second. Cold profile first access is timed exactly once on a fresh instance, without warm-up.
 
 The process memory fields are Godot-wide static-memory counters. They are useful context but do not attribute allocation to a particular operation. Use an OS process monitor for RSS/peak-RSS observations during cold profile runs; record the tool and sampling interval.
 
@@ -62,7 +62,7 @@ The report directory is local output; do not commit raw machine-specific measure
 
 1. Use the same checkout, asset directory, Godot executable, Python environment and power/performance profile.
 2. Close other CPU- or disk-intensive work. Do not run both benchmarks simultaneously.
-3. Run the Godot benchmark three times. Keep all three JSON outputs; report median-of-run medians for each operation and retain the spread.
+3. Run the Godot benchmark three times in separate processes. Keep all three JSON outputs; report median-of-run medians for each warm operation and retain the spread. Cold profile values are single observations per process.
 4. Run the Python benchmark three times with seven samples per operation. Preserve all reports.
 5. Record cold profile first-access timings separately from warm cached timings.
 6. Repeat on the target Android device only after desktop/headless baseline is understood. Headless timings are not a substitute for mobile runtime measurements.
