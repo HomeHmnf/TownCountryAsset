@@ -109,6 +109,10 @@ uv lock
 uv sync --extra dev
 ```
 
+## Asset runtime performance benchmarks
+
+A repeatable Godot and Python benchmark suite measures cold geometry-profile loading, warm lookup/copy costs, region and attribute access, SVG rendering throughput, JSON parsing, and memory indicators. See [the benchmark protocol and interpretation guide](docs/benchmarks/ASSET_RUNTIME_BENCHMARKS.md). These are diagnostic measurements, not machine-dependent pass/fail thresholds.
+
 ## Runtime API
 
 ```gdscript
