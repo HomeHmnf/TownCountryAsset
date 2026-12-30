@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Callable
 
 try:
-    from .generate_country_svgs import geometry_to_svg, PROFILES
+    from .generate_country_svgs import geometry_to_svg, PROFILES, _positions, _rings
 except ImportError:  # Direct execution: python tools/benchmark_country_assets.py
-    from generate_country_svgs import geometry_to_svg, PROFILES
+    from generate_country_svgs import geometry_to_svg, PROFILES, _positions, _rings
 
 
 def percentile(values: list[float], fraction: float) -> float:
