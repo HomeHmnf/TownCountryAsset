@@ -78,7 +78,7 @@ func get_countries_by_region(region: String) -> Array:
     return result
 
 
-func get_geometry(code_or_id: String, profile: String = "medium") -> Dictionary:
+func _find_geometry(code_or_id: String, profile: String) -> Dictionary:
     if not ["low", "medium", "high"].has(profile):
         push_warning("Unknown geometry profile: %s" % profile)
         return {}
@@ -100,11 +100,15 @@ func get_geometry(code_or_id: String, profile: String = "medium") -> Dictionary:
     var internal_id: String = str(country.get("id", ""))
     var geometries: Dictionary = _geometry_cache[profile]
     var geometry = geometries.get(internal_id, {})
-    return geometry.duplicate(true) if geometry is Dictionary else {}
+    return geometry if geometry is Dictionary else {}
+
+
+func get_geometry(code_or_id: String, profile: String = "medium") -> Dictionary:
+    return _find_geometry(code_or_id, profile).duplicate(true)
 
 
 func get_country_svg(code_or_id: String, profile: String = "medium") -> String:
-    var geometry := get_geometry(code_or_id, profile)
+    var geometry := _find_geometry(code_or_id, profile)
     if geometry.is_empty():
         return ""
     var geometry_type: String = str(geometry.get("type", ""))
