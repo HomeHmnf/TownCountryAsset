@@ -18,9 +18,9 @@ func _run() -> void:
         "schema_version": 1,
         "countries": [
             {"id": "TST", "iso3": "TST", "name": "Testland", "aliases": ["Test Republic"],
-             "source_attributes": {}, "regions": []},
+             "source_attributes": {"nested": {"value": 7}}, "regions": ["Test Region"]},
             {"id": "ISL", "iso3": "ISL", "name": "Islandia", "aliases": [],
-             "source_attributes": {}, "regions": []},
+             "source_attributes": {}, "regions": ["Test Region", "Islands"]},
         ],
     }
     _write_json(TEST_ROOT.path_join("countries.json"), countries)
@@ -48,8 +48,28 @@ func _run() -> void:
 
     var assets = CountryAssetsScript.new(TEST_ROOT)
     assert(assets.get_country("TST").get("name") == "Testland")
-    assert(assets.get_country("Test Republic").get("id") == "TST")
+    assert(assets.get_country(" test republic ").get("id") == "TST")
+    assert(assets.get_country("testland").get("id") == "TST")
     assert(assets.get_country("missing").is_empty())
+
+    var country_copy: Dictionary = assets.get_country("TST")
+    country_copy["name"] = "Mutated"
+    assert(assets.get_country("TST").get("name") == "Testland")
+
+    var attributes: Dictionary = assets.get_all_attributes("TST")
+    attributes["nested"]["value"] = 99
+    assert(assets.get_all_attributes("TST")["nested"]["value"] == 7)
+
+    var region_countries: Array = assets.get_countries_by_region("Test Region")
+    assert(region_countries.size() == 2)
+    assert(region_countries[0].get("id") == "TST")
+    region_countries[0]["name"] = "Mutated"
+    assert(assets.get_country("TST").get("name") == "Testland")
+    assert(assets.get_countries_by_region("missing").is_empty())
+
+    var polygon_geometry: Dictionary = assets.get_geometry("TST", "low")
+    assert(polygon_geometry.get("type") == "Polygon")
+    polygon_geometry["type"] = "Mutated"
     assert(assets.get_geometry("TST", "low").get("type") == "Polygon")
     assert(assets.get_geometry("ISL", "high").get("type") == "MultiPolygon")
 
