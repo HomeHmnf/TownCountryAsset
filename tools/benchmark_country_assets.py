@@ -14,7 +14,10 @@ import tracemalloc
 from pathlib import Path
 from typing import Callable
 
-from tools.generate_country_svgs import geometry_to_svg, PROFILES
+try:
+    from .generate_country_svgs import geometry_to_svg, PROFILES
+except ImportError:  # Direct execution: python tools/benchmark_country_assets.py
+    from generate_country_svgs import geometry_to_svg, PROFILES
 
 
 def percentile(values: list[float], fraction: float) -> float:
