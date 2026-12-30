@@ -44,12 +44,16 @@ def _rings(value: Any):
             yield from _rings(child)
 
 
-def geometry_to_svg(geometry: dict[str, Any], *, size: int = SVG_SIZE) -> str:
+def geometry_to_svg(
+    geometry: dict[str, Any], *, size: int = SVG_SIZE,
+    diagnostics: dict[str, float] | None = None,
+) -> str:
     """Render a GeoJSON Polygon or MultiPolygon into a fitted SVG string."""
     kind = geometry.get("type")
     coordinates = geometry.get("coordinates")
     if kind not in ("Polygon", "MultiPolygon") or not isinstance(coordinates, list):
         raise ValueError("geometry must be a GeoJSON Polygon or MultiPolygon")
+    phase_started = time.perf_counter_ns() if diagnostics is not None else 0
     points = list(_positions(coordinates))
     if not points:
         raise ValueError("geometry contains no coordinate positions")
@@ -64,6 +68,12 @@ def geometry_to_svg(geometry: dict[str, Any], *, size: int = SVG_SIZE) -> str:
     scale = min(usable / span_x, usable / span_y)
     offset_x = (size - span_x * scale) / 2
     offset_y = (size - span_y * scale) / 2
+    if diagnostics is not None:
+        diagnostics["bounds_and_coordinate_collection_ms"] = (
+            diagnostics.get("bounds_and_coordinate_collection_ms", 0.0)
+            + (time.perf_counter_ns() - phase_started) / 1_000_000
+        )
+        phase_started = time.perf_counter_ns()
 
     commands: list[str] = []
     for ring in _rings(coordinates):
@@ -76,6 +86,12 @@ def geometry_to_svg(geometry: dict[str, Any], *, size: int = SVG_SIZE) -> str:
         commands.append("Z")
     if not commands:
         raise ValueError("geometry contains no drawable rings")
+    if diagnostics is not None:
+        diagnostics["path_construction_ms"] = (
+            diagnostics.get("path_construction_ms", 0.0)
+            + (time.perf_counter_ns() - phase_started) / 1_000_000
+        )
+        phase_started = time.perf_counter_ns()
 
     root = Element("svg", {
         "xmlns": "http://www.w3.org/2000/svg",
@@ -90,7 +106,13 @@ def geometry_to_svg(geometry: dict[str, Any], *, size: int = SVG_SIZE) -> str:
         "stroke-width": "0.5",
         "stroke-linejoin": "round",
     })
-    return tostring(root, encoding="unicode", short_empty_elements=True)
+    result = tostring(root, encoding="unicode", short_empty_elements=True)
+    if diagnostics is not None:
+        diagnostics["xml_serialization_ms"] = (
+            diagnostics.get("xml_serialization_ms", 0.0)
+            + (time.perf_counter_ns() - phase_started) / 1_000_000
+        )
+    return result
 
 
 def safe_filename(identifier: str) -> str:
