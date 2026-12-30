@@ -23,7 +23,7 @@ Each warm operation has a warm-up and 21 measured samples. The report includes p
 
 The process memory fields are Godot-wide static-memory counters. They are useful context but do not attribute allocation to a particular operation. Use an OS process monitor for RSS/peak-RSS observations during cold profile runs; record the tool and sampling interval.
 
-The report also includes a region diagnostic (the number of countries returned by the benchmark's Asia query) and, per geometry profile, input bytes, geometry count, aggregate and per-country position/ring/polygon counts, and the UTF-8 byte total of SVG strings generated for all countries. These diagnostics run after timed operations and do not contribute to warm-operation timings.
+The report also includes a region diagnostic (the number of countries returned by the benchmark's Asia query) and, per geometry profile, input bytes, geometry count, aggregate and per-country position/ring/polygon counts, and the UTF-8 byte total of SVG strings generated for all countries. These diagnostics run after timed operations and do not contribute to warm-operation timings. Godot static-memory counters are captured before this additional diagnostic pass.
 
 ### Python offline SVG pipeline
 
