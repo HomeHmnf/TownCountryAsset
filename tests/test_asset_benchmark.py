@@ -1,6 +1,11 @@
 import json
 
-from tools.benchmark_country_assets import measure, percentile, run_benchmark
+from tools.benchmark_country_assets import (
+    geometry_complexity,
+    measure,
+    percentile,
+    run_benchmark,
+)
 
 
 def test_percentile_is_deterministic():
@@ -32,5 +37,37 @@ def test_benchmark_uses_fixture_snapshot(tmp_path):
     report = run_benchmark(data, 3)
     assert report["country_count"] == 2
     assert set(report["profiles"]) == {"low", "medium", "high"}
-    assert report["profiles"]["low"]["geometry_count"] == 2
-    assert report["profiles"]["low"]["render_all_country_svgs"]["countries_per_second_at_median"] > 0
+    low = report["profiles"]["low"]
+    assert low["geometry_count"] == 2
+    assert low["render_all_country_svgs"]["countries_per_second_at_median"] > 0
+    assert low["geometry_complexity_totals"] == {
+        "positions": 10, "rings": 2, "polygons": 2
+    }
+    assert low["geometry_complexity_per_country"]["positions"]["median"] == 5
+    assert low["svg_bytes_all_countries"] > 0
+    assert set(low["svg_stage_diagnostics_ms_all_countries"]) == {
+        "bounds_and_coordinate_collection_ms",
+        "path_construction_ms",
+        "xml_serialization_ms",
+    }
+    assert all(value >= 0 for value in low["svg_stage_diagnostics_ms_all_countries"].values())
+
+
+def test_geometry_complexity_counts_polygon_and_multipolygon():
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[[0, 0], [0, 1], [1, 1], [0, 0]]],
+    }
+    multipolygon = {
+        "type": "MultiPolygon",
+        "coordinates": [
+            [[[0, 0], [0, 1], [1, 1], [0, 0]]],
+            [[[2, 2], [2, 3], [3, 3], [2, 2]]],
+        ],
+    }
+    assert geometry_complexity(polygon) == {
+        "positions": 4, "rings": 1, "polygons": 1
+    }
+    assert geometry_complexity(multipolygon) == {
+        "positions": 8, "rings": 2, "polygons": 2
+    }

@@ -23,6 +23,8 @@ Each warm operation has a warm-up and 21 measured samples. The report includes p
 
 The process memory fields are Godot-wide static-memory counters. They are useful context but do not attribute allocation to a particular operation. Use an OS process monitor for RSS/peak-RSS observations during cold profile runs; record the tool and sampling interval.
 
+The report also includes a region diagnostic (the number of countries returned by the benchmark's Asia query) and, per geometry profile, input bytes, geometry count, aggregate and per-country position/ring/polygon counts, and the UTF-8 byte total of SVG strings generated for all countries. These diagnostics run after timed operations and do not contribute to warm-operation timings.
+
 ### Python offline SVG pipeline
 
 `tools/benchmark_country_assets.py` measures:
@@ -30,6 +32,8 @@ The process memory fields are Godot-wide static-memory counters. They are useful
 - JSON parse time for each geometry profile, excluding disk I/O.
 - Full-country SVG rendering throughput for each profile.
 - Input file sizes, geometry counts, generated SVG bytes and Python-tracked peak allocations.
+- Per-country position, ring and polygon complexity distributions (min/median/p95/max).
+- A separate instrumented all-country pass that accumulates bounds/coordinate collection, path construction, and XML serialization time. These stage timings are diagnostic and are not included in the uninstrumented throughput measurement.
 
 It does not include filesystem output/write latency. `tracemalloc` does not capture all native allocations or total process RSS.
 
@@ -88,6 +92,7 @@ For every run, inspect:
 - Lookup hit/miss/normalized-key distributions.
 - Attribute and region-copy costs.
 - SVG generation per tier and output byte volume.
+- Per-country geometry complexity distributions and the separate SVG stage diagnostics; do not add these instrumented stage times to the uninstrumented throughput time.
 - Sample spread, outliers and run-to-run variance.
 - Memory counters plus externally measured RSS/peak RSS.
 - Whether the slowest stage is CPU-bound, I/O-bound, allocation/copy-bound or geometry-complexity-bound.
