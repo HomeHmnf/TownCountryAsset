@@ -45,6 +45,31 @@ def measure(operation: Callable[[], object], iterations: int) -> dict[str, float
     }
 
 
+def geometry_complexity(geometry: dict) -> dict[str, int]:
+    """Count source coordinate positions, rings, and polygon members."""
+    coordinates = geometry.get("coordinates", [])
+    return {
+        "positions": sum(1 for _ in _positions(coordinates)),
+        "rings": sum(1 for _ in _rings(coordinates)),
+        "polygons": (
+            1 if geometry.get("type") == "Polygon"
+            else len(coordinates) if geometry.get("type") == "MultiPolygon"
+            else 0
+        ),
+    }
+
+
+def summarize_counts(values: list[int]) -> dict[str, float | int]:
+    if not values:
+        return {"min": 0, "median": 0, "p95": 0, "max": 0}
+    return {
+        "min": min(values),
+        "median": statistics.median(values),
+        "p95": percentile([float(value) for value in values], 0.95),
+        "max": max(values),
+    }
+
+
 def run_benchmark(data_dir: Path, iterations: int) -> dict:
     metadata_path = data_dir / "countries.json"
     metadata_bytes = metadata_path.stat().st_size
@@ -63,6 +88,20 @@ def run_benchmark(data_dir: Path, iterations: int) -> dict:
         geometries = payload["geometries"]
         if set(country_ids) - set(geometries):
             raise ValueError(f"{profile}: geometry is missing country IDs")
+        complexity_by_country = {
+            country_id: geometry_complexity(geometries[country_id])
+            for country_id in country_ids
+        }
+        complexity_summary = {
+            metric: summarize_counts([
+                values[metric] for values in complexity_by_country.values()
+            ])
+            for metric in ("positions", "rings", "polygons")
+        }
+        complexity_totals = {
+            metric: sum(values[metric] for values in complexity_by_country.values())
+            for metric in ("positions", "rings", "polygons")
+        }
         parse_result = measure(lambda raw=raw: json.loads(raw), iterations)
         tracemalloc.start()
         render_samples: list[float] = []
@@ -86,13 +125,23 @@ def run_benchmark(data_dir: Path, iterations: int) -> dict:
                 if statistics.median(render_samples) else 0.0
             ),
         }
+        stage_totals_ms: dict[str, float] = {}
+        diagnostic_svg_bytes = 0
+        for country_id in country_ids:
+            diagnostic_svg = geometry_to_svg(
+                geometries[country_id], diagnostics=stage_totals_ms
+            )
+            diagnostic_svg_bytes += len(diagnostic_svg.encode("utf-8"))
         profile_results[profile] = {
             "input_file_bytes": path.stat().st_size,
             "geometry_count": len(geometries),
+            "geometry_complexity_totals": complexity_totals,
+            "geometry_complexity_per_country": complexity_summary,
             "json_parse": parse_result,
             "render_all_country_svgs": render_result,
             "tracemalloc_peak_bytes": peak_bytes,
-            "svg_bytes_last_iteration": rendered_bytes,
+            "svg_bytes_all_countries": diagnostic_svg_bytes,
+            "svg_stage_diagnostics_ms_all_countries": stage_totals_ms,
         }
         total_svg_bytes += rendered_bytes
 
@@ -108,6 +157,8 @@ def run_benchmark(data_dir: Path, iterations: int) -> dict:
             "tracemalloc measures Python-tracked allocations, not total process RSS or native-library memory.",
             "JSON parse measurements exclude disk I/O; file sizes are reported separately.",
             "SVG batch measurements render every country once per sample and retain only the final batch.",
+            "SVG stage diagnostics are a separate instrumented pass; their timings are not included in the uninstrumented batch throughput measurement.",
+            "Geometry complexity counts coordinate positions, rings, and polygon members per country.",
         ],
     }
 
