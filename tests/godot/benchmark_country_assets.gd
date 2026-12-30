@@ -36,8 +36,8 @@ func _run() -> void:
 
     var cold_profile := {}
     for profile in ["low", "medium", "high"]:
-        var cold_assets = CountryAssetsScript.new(_data_root)
         var cold_started := Time.get_ticks_usec()
+        var cold_assets = CountryAssetsScript.new(_data_root)
         var cold_value: Dictionary = cold_assets.get_geometry(ids[0], profile)
         var cold_elapsed := float(Time.get_ticks_usec() - cold_started)
         cold_profile[profile] = {"first_access_us": cold_elapsed, "geometry_found": not cold_value.is_empty()}
