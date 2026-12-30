@@ -50,6 +50,9 @@ func _run() -> void:
         results["geometry_warm_copy_" + profile] = _measure(func(): assets.get_geometry(ids[0], profile), _iterations)
         results["svg_warm_" + profile] = _measure(func(): assets.get_country_svg(ids[0], profile), maxi(1, int(_iterations / 10)))
 
+    var memory_after_timed_operations := OS.get_static_memory_usage()
+    var memory_peak_after_timed_operations := OS.get_static_memory_peak_usage()
+
     # Diagnostics deliberately run outside the timed operations above. They
     # inspect the profile payload and render one SVG per country to establish
     # complexity and output-volume context without contaminating warm timings.
@@ -64,8 +67,8 @@ func _run() -> void:
         "data_root": _data_root,
         "country_count": ids.size(),
         "iterations": _iterations,
-        "memory_after_benchmarks_bytes": OS.get_static_memory_usage(),
-        "memory_peak_bytes": OS.get_static_memory_peak_usage(),
+        "memory_after_timed_operations_bytes": memory_after_timed_operations,
+        "memory_peak_after_timed_operations_bytes": memory_peak_after_timed_operations,
         "cold_profile_first_access": cold_profile,
         "region_diagnostics": region_diagnostics,
         "geometry_diagnostics": geometry_diagnostics,
@@ -75,7 +78,7 @@ func _run() -> void:
             "Warm geometry timing includes the public defensive deep copy.",
             "Warm SVG timing includes bounds traversal, coordinate conversion, path construction and final string assembly.",
             "Geometry complexity and all-country SVG byte diagnostics run separately after timed operations.",
-            "Memory counters are process-wide Godot static-memory counters, not per-operation allocation attribution.",
+            "Memory counters are process-wide Godot static-memory counters captured before the additional all-country diagnostics; they are not per-operation allocation attribution.",
             "Run three separate process invocations; do not infer stable performance from one run."
         ]
     }
